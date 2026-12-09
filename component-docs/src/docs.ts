@@ -428,7 +428,7 @@ export async function generateDocs(nodeId: string, options: DocOptions) {
 
   const metaParts: string[] = [];
   if (props.length > 0) metaParts.push(`${props.length} ${props.length === 1 ? 'property' : 'properties'}`);
-  if (isSet && variantCount > 0) metaParts.push(`${variantCount} variants`);
+  if (isSet && variantCount > 0) metaParts.push(`${variantCount} ${variantCount === 1 ? 'variant' : 'variants'}`);
   header.appendChild(txt(metaParts.join('  ·  ') || 'No properties', 12, 'Regular', '#6E6E6E'));
   doc.appendChild(header);
   doc.appendChild(hr(docW));
