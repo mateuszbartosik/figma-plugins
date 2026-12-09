@@ -10,9 +10,21 @@ Generates a documentation frame directly on the canvas from an existing componen
 
 - **Properties table** — all component properties with type tags (Variant, Boolean, Text, Instance) and their options or default values
 - **Variant previews** — live instances of every variant laid out in a wrap grid
-- **Description placeholder** — an editable text field for documenting usage and intent
+- **Description** — starts from the component's own description; text you edit in the frame is kept when you update
 
-The frame width adapts to the widest variant so nothing clips or overflows.
+The frame is 560 px wide, or as wide as the widest variant when it shows variant previews.
+
+Run the plugin again on a documented component, or on its frame, to update the frame in place. The link is stored as shared plugin data in the `componentdocs` namespace: `docId` on the component, `sourceId` on the frame. A duplicated frame keeps that data but doesn't count as linked, because both sides have to point at each other.
+
+**Scripts and agents.** `npm run build` also writes `dist/headless.js`, the same generator without the panel. Paste it into code that runs in Figma, such as the Figma MCP's `use_figma`, and call it:
+
+```js
+// contents of dist/headless.js, then:
+const result = await componentDocs.generateDocs('12:34', { includeProps: true, includeVariants: false, includeNotes: true });
+// result: { mode: 'generate' | 'update', docId, propCount, variantCount }
+```
+
+`componentDocs.docFor(component)` and `componentDocs.sourceFor(frame)` return the linked frame or component, or `null`.
 
 ### [`variable-auditor`](./variable-auditor)
 
