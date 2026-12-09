@@ -1,10 +1,12 @@
 {
   "name": "component-docs",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Figma plugin that generates documentation frames from component properties and variants",
   "scripts": {
-    "build": "esbuild src/code.ts --bundle --outfile=dist/code.js --target=es6",
-    "watch": "esbuild src/code.ts --bundle --outfile=dist/code.js --target=es6 --watch"
+    "build": "esbuild src/code.ts --bundle --outfile=dist/code.js --target=es6 && esbuild src/headless.ts --bundle --format=iife --global-name=componentDocs --outfile=dist/headless.js --target=es6",
+    "watch": "esbuild src/code.ts --bundle --outfile=dist/code.js --target=es6 --watch",
+    "test": "node --experimental-strip-types --test",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@figma/plugin-typings": "^1.96.0",
