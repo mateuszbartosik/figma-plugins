@@ -141,6 +141,20 @@
     }
   });
 
+  // src/layout.ts
+  function docWidths(variantWidths, showsVariantGrid) {
+    const contentW = showsVariantGrid ? Math.max(MIN_CONTENT_W, ...variantWidths) : MIN_CONTENT_W;
+    return { contentW, docW: contentW + PAD_H * 2 };
+  }
+  var PAD_H, MIN_CONTENT_W;
+  var init_layout = __esm({
+    "src/layout.ts"() {
+      "use strict";
+      PAD_H = 24;
+      MIN_CONTENT_W = 512;
+    }
+  });
+
   // src/docs.ts
   function resolveLiveNode(id) {
     return __async(this, null, function* () {
@@ -167,20 +181,6 @@
         figma.loadFontAsync({ family: "Inter", style: "Bold" })
       ]);
     });
-  }
-  function calcWidths(comp) {
-    let maxW = MIN_CONTENT_W;
-    if (comp.type === "COMPONENT_SET") {
-      for (const child of comp.children) {
-        const w = child.width;
-        if (w > maxW)
-          maxW = w;
-      }
-    } else {
-      if (comp.width > maxW)
-        maxW = comp.width;
-    }
-    return { contentW: maxW, docW: maxW + PAD_H * 2 };
   }
   function rgb(hex) {
     const n = parseInt(hex.slice(1), 16);
@@ -423,7 +423,10 @@
       const isSet = node.type === "COMPONENT_SET";
       const comp = node;
       const descriptionText = yield readExistingDescription(comp);
-      const { contentW, docW } = calcWidths(comp);
+      const variantCount = isSet ? comp.children.length : 0;
+      const showsVariantGrid = options.includeVariants && isSet && variantCount > 0;
+      const variantWidths = isSet ? comp.children.map((v) => v.width) : [];
+      const { contentW, docW } = docWidths(variantWidths, showsVariantGrid);
       const defs = (_a = comp.componentPropertyDefinitions) != null ? _a : {};
       const props = yield Promise.all(
         Object.entries(defs).map((_0) => __async(this, [_0], function* ([rawName, def]) {
@@ -442,7 +445,6 @@
           };
         }))
       );
-      const variantCount = isSet ? comp.children.length : 0;
       const doc = frame(`\u{1F4C4} ${comp.name} \u2014 Documentation`);
       doc.fills = [fill("#FFFFFF")];
       doc.cornerRadius = 12;
@@ -471,7 +473,10 @@
         const notesSection = frame("description-section");
         vStack(notesSection, docW, 8, PAD_H, 20);
         notesSection.appendChild(txt("DESCRIPTION", 10, "Bold", "#AAAAAA"));
-        notesSection.appendChild(txt(descriptionText, 13, "Regular", "#6E6E6E"));
+        const descText = txt(descriptionText, 13, "Regular", "#6E6E6E");
+        notesSection.appendChild(descText);
+        descText.textAutoResize = "HEIGHT";
+        descText.layoutSizingHorizontal = "FILL";
         doc.appendChild(notesSection);
         doc.appendChild(hr(docW));
       }
@@ -486,7 +491,7 @@
         }
         doc.appendChild(propsSection);
       }
-      if (options.includeVariants && isSet && variantCount > 0) {
+      if (showsVariantGrid) {
         doc.appendChild(hr(docW));
         const varSection = frame("variants-section");
         vStack(varSection, docW, 16, PAD_H, 20);
@@ -507,6 +512,8 @@
       if (existingDoc) {
         transferChildren(doc, existingDoc);
         existingDoc.resize(docW, existingDoc.height);
+        if (existingDoc.layoutMode !== "NONE")
+          existingDoc.primaryAxisSizingMode = "AUTO";
         existingDoc.name = doc.name;
         doc.remove();
         finalDoc = existingDoc;
@@ -557,14 +564,13 @@
       };
     });
   }
-  var resolve, PAD_H, MIN_CONTENT_W, COL1, COL2, TYPE_STYLES;
+  var resolve, COL1, COL2, TYPE_STYLES;
   var init_docs = __esm({
     "src/docs.ts"() {
       "use strict";
       init_links();
+      init_layout();
       resolve = (id) => resolveLiveNode(id);
-      PAD_H = 24;
-      MIN_CONTENT_W = 512;
       COL1 = 160;
       COL2 = 100;
       TYPE_STYLES = {

@@ -14,6 +14,7 @@ import {
   pickDescription,
 } from './links.ts';
 import type { DocOptions, LinkNode, Resolve } from './links.ts';
+import { PAD_H, docWidths } from './layout.ts';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -62,31 +63,10 @@ async function loadFonts() {
 
 // ─── Layout constants ─────────────────────────────────────────────────────────
 
-const PAD_H = 24;
-const MIN_CONTENT_W = 512; // col1 + col2 + col3 minimum
+// PAD_H and the minimum content width live in layout.ts, with the width rule.
 const COL1 = 160;
 const COL2 = 100;
 // COL3 = contentW - COL1 - COL2  (fills remaining space)
-
-// ─── Width pre-calculation ────────────────────────────────────────────────────
-
-/**
- * Measures the widest child (variant) in the component set.
- * Returns contentW = max(MIN_CONTENT_W, widest child width).
- * docW = contentW + 2 * PAD_H.
- */
-function calcWidths(comp: ComponentNode | ComponentSetNode): { contentW: number; docW: number } {
-  let maxW = MIN_CONTENT_W;
-  if (comp.type === 'COMPONENT_SET') {
-    for (const child of (comp as ComponentSetNode).children) {
-      const w = (child as ComponentNode).width;
-      if (w > maxW) maxW = w;
-    }
-  } else {
-    if (comp.width > maxW) maxW = comp.width;
-  }
-  return { contentW: maxW, docW: maxW + PAD_H * 2 };
-}
 
 // ─── Primitives ───────────────────────────────────────────────────────────────
 
@@ -400,8 +380,12 @@ export async function generateDocs(nodeId: string, options: DocOptions) {
   const comp = node as ComponentNode | ComponentSetNode;
   const descriptionText = await readExistingDescription(comp);
 
+  const variantCount = isSet ? (comp as ComponentSetNode).children.length : 0;
+  const showsVariantGrid = options.includeVariants && isSet && variantCount > 0;
+
   // ── Step 1: measure widths before building anything ───────────────────────
-  const { contentW, docW } = calcWidths(comp);
+  const variantWidths = isSet ? (comp as ComponentSetNode).children.map((v) => (v as ComponentNode).width) : [];
+  const { contentW, docW } = docWidths(variantWidths, showsVariantGrid);
 
   const defs = comp.componentPropertyDefinitions ?? {};
   const props: PropInfo[] = await Promise.all(
@@ -420,8 +404,6 @@ export async function generateDocs(nodeId: string, options: DocOptions) {
       };
     }),
   );
-
-  const variantCount = isSet ? (comp as ComponentSetNode).children.length : 0;
 
   // ── Step 2: build doc at computed width ───────────────────────────────────
   const doc = frame(`📄 ${comp.name} — Documentation`);
@@ -456,7 +438,10 @@ export async function generateDocs(nodeId: string, options: DocOptions) {
     const notesSection = frame('description-section');
     vStack(notesSection, docW, 8, PAD_H, 20);
     notesSection.appendChild(txt('DESCRIPTION', 10, 'Bold', '#AAAAAA'));
-    notesSection.appendChild(txt(descriptionText, 13, 'Regular', '#6E6E6E'));
+    const descText = txt(descriptionText, 13, 'Regular', '#6E6E6E');
+    notesSection.appendChild(descText);
+    descText.textAutoResize = 'HEIGHT'; // wrap long descriptions…
+    descText.layoutSizingHorizontal = 'FILL'; // …at the section's width, inside the frame
     doc.appendChild(notesSection);
     doc.appendChild(hr(docW));
   }
@@ -475,7 +460,7 @@ export async function generateDocs(nodeId: string, options: DocOptions) {
   }
 
   // Variants
-  if (options.includeVariants && isSet && variantCount > 0) {
+  if (showsVariantGrid) {
     doc.appendChild(hr(docW));
 
     const varSection = frame('variants-section');
@@ -503,6 +488,7 @@ export async function generateDocs(nodeId: string, options: DocOptions) {
   if (existingDoc) {
     transferChildren(doc, existingDoc); // move freshly built children into the kept frame
     existingDoc.resize(docW, existingDoc.height); // match the freshly computed width (source may have changed)
+    if (existingDoc.layoutMode !== 'NONE') existingDoc.primaryAxisSizingMode = 'AUTO'; // resize() fixed the height: hug the new content again
     existingDoc.name = doc.name;        // refresh name in case the component was renamed
     doc.remove();                       // discard the empty shell
     finalDoc = existingDoc;             // position preserved — do NOT reposition
