@@ -587,7 +587,7 @@
   var require_code = __commonJS({
     "src/code.ts"(exports) {
       init_docs();
-      figma.showUI(__html__, { width: 360, height: 480, title: "Component Docs" });
+      figma.showUI(__html__, { width: 360, height: 540, title: "Component Docs" });
       figma.ui.onmessage = (msg) => __async(exports, null, function* () {
         if (msg.type === "init") {
           const info = yield getSelectionInfo();
