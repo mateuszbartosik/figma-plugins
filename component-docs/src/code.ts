@@ -1,7 +1,7 @@
 import { generateDocs, getSelectionInfo, resolveLiveNode } from './docs.ts';
 import type { DocOptions } from './links.ts';
 
-figma.showUI(__html__, { width: 360, height: 480, title: 'Component Docs' });
+figma.showUI(__html__, { width: 360, height: 540, title: 'Component Docs' });
 
 // ─── Message handler ──────────────────────────────────────────────────────────
 

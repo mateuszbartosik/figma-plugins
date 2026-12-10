@@ -374,6 +374,8 @@
   let currentMode = 'generate';
   let currentDocId = null;
 
+  const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
   const viewEmpty   = document.getElementById('view-empty');
   const viewMain    = document.getElementById('view-main');
   const viewSuccess = document.getElementById('view-success');
@@ -433,8 +435,8 @@
       document.getElementById('comp-badge').textContent = isSet ? 'Component Set' : 'Component';
 
       const parts = [];
-      if (info.propCount > 0) parts.push(`${info.propCount} ${info.propCount === 1 ? 'property' : 'properties'}`);
-      if (isSet && info.variantCount > 0) parts.push(`${info.variantCount} variants`);
+      if (info.propCount > 0) parts.push(count(info.propCount, 'property', 'properties'));
+      if (isSet && info.variantCount > 0) parts.push(count(info.variantCount, 'variant', 'variants'));
       document.getElementById('comp-meta').textContent = parts.length ? parts.join('  ·  ') : 'No properties';
 
       const variantsItem  = document.getElementById('opt-variants-item');
@@ -468,12 +470,13 @@
 
     if (msg.type === 'done') {
       const parts = [];
-      if (msg.propCount > 0) parts.push(`${msg.propCount} ${msg.propCount === 1 ? 'property' : 'properties'}`);
-      if (msg.variantCount > 0) parts.push(`${msg.variantCount} variants`);
-      const verb = msg.mode === 'update' ? 'Updated' : 'Documented';
-      const tail = msg.mode === 'update' ? 'the frame was updated in place.' : 'the frame is ready on your canvas.';
-      document.getElementById('success-desc').textContent =
-        `${verb} ${parts.join(' and ')} — ${tail}`;
+      if (msg.propCount > 0) parts.push(count(msg.propCount, 'property', 'properties'));
+      if (msg.variantCount > 0) parts.push(count(msg.variantCount, 'variant', 'variants'));
+      const isUpdate = msg.mode === 'update';
+      const where = isUpdate ? 'The frame was updated in place.' : 'The frame is ready on your canvas.';
+      document.getElementById('success-desc').textContent = parts.length
+        ? `${isUpdate ? 'Updated' : 'Documented'} ${parts.join(' and ')}. ${where}`
+        : where;
       document.querySelector('#view-success h2').textContent =
         msg.mode === 'update' ? 'Documentation updated!' : 'Documentation generated!';
       show('view-success');
